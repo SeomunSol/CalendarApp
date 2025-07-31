@@ -18,5 +18,5 @@ data class UserDto(
     @SerializedName("token_type") val token_type : String?,
     @SerializedName("followers") val followers: List<String>?,
     @SerializedName("following") val following: List<String>?,
-    @SerializedName("deviceToken") val deviceToken: String?
+    @SerializedName("deviceToken") val deviceToken: String?=null
 ) : Serializable
