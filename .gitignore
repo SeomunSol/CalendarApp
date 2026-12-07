@@ -1,0 +1,27 @@
+# 비밀값, 로컬 설정
+.env
+.env.*
+!.env.example
+google-services.json
+*serviceAccount*.json
+*adminsdk*.json
+*credential*.json
+local.properties
+*.jks
+*.keystore
+*.pem
+*.p12
+
+# 업로드된 프로필 이미지
+backend/app/images/
+
+# 빌드 산출물, 캐시
+__pycache__/
+*.pyc
+.venv/
+venv/
+.gradle/
+build/
+*.apk
+*.aab
+.DS_Store
