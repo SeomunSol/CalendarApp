@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/loginFragment">
+
+    <!-- 푸시알림 페이지 -->
+    <fragment
+        android:id="@+id/notifyFragment"
+        android:name="com.example.f25_frontend.ui.notify.NotifyFragment"
+        android:label="푸시알림창"
+        tools:layout="@layout/fragment_notify">
+        <action
+            android:id="@+id/action_notify_to_todo"
+            app:destination="@id/todoFragment"/>
+        <action
+            android:id="@+id/action_notify_to_explore_user"
+            app:destination="@id/exploreUserFragment"/>
+    </fragment>
+
+    <!-- 로그인 화면 -->
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.example.f25_frontend.ui.login.LoginFragment"
+        android:label="로그인"
+        tools:layout="@layout/fragment_login">
+        <action
+            android:id="@+id/action_login_to_signup"
+            app:destination="@id/signupFragment" />
+        <action
+            android:id="@+id/action_login_to_todo"
+            app:destination="@id/todoFragment" />
+    </fragment>
+
+    <!-- 회원가입 화면 -->
+    <fragment
+        android:id="@+id/signupFragment"
+        android:name="com.example.f25_frontend.ui.login.SignupFragment"
+        android:label="회원가입"
+        tools:layout="@layout/fragment_signup">
+        <action
+            android:id="@+id/action_signup_to_login"
+            app:destination="@id/loginFragment" />
+        <action
+            android:id="@+id/action_signup_to_profile"
+            app:destination="@id/profileFragment" />
+    </fragment>
+
+    <!-- 프로필 설정 화면 -->
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.example.f25_frontend.ui.login.ProfileFragment"
+        android:label="프로필 설정"
+        tools:layout="@layout/fragment_profile">
+        <action
+            android:id="@+id/action_profile_to_todo"
+            app:destination="@id/todoFragment" />
+    </fragment>
+
+    <!-- 메인 화면 (TodoFragment) -->
+    <fragment
+        android:id="@+id/todoFragment"
+        android:name="com.example.f25_frontend.ui.todo.TodoFragment"
+        android:label="TodoFragment"
+        tools:layout="@layout/fragment_todo">
+        <action
+            android:id="@+id/searchFragment"
+            app:popUpTo="@id/todoFragment"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_todoFragment_to_categorySettingFragment"
+            app:destination="@id/categorySettingFragment" />
+        <action
+            android:id="@+id/action_todo_to_explore"
+            app:destination="@id/exploreFragment" />
+        <action
+            android:id="@+id/action_todo_to_mypage"
+            app:destination="@id/mypageFragment" />
+    </fragment>
+
+    <!-- 카테고리 설정 화면 -->
+    <fragment
+        android:id="@+id/categorySettingFragment"
+        android:name="com.example.f25_frontend.ui.todo.CategorySettingFragment"
+        android:label="카테고리 설정"
+        tools:layout="@layout/fragment_category_setting" />
+
+    <!-- 탐색 화면 -->
+    <fragment
+        android:id="@+id/exploreFragment"
+        android:name="com.example.f25_frontend.ui.explore.ExploreFragment"
+        android:label="ExploreFragment"
+        tools:layout="@layout/fragment_explore">
+        <action
+            android:id="@+id/action_explore_to_explore_user"
+            app:destination="@id/exploreUserFragment" />
+    </fragment>
+
+    <!-- 탐색 사용자 프로필 화면 -->
+    <fragment
+        android:id="@+id/exploreUserFragment"
+        android:name="com.example.f25_frontend.ui.explore.ExploreUserFragment"
+        android:label="탐색 유저 선택 페이지 화면"
+        tools:layout="@layout/fragment_explore_user">
+        <action
+            android:id="@+id/action_explore_user_to_explore"
+            app:destination="@id/exploreFragment" />
+    </fragment>
+
+    <!-- 마이페이지 화면 -->
+    <fragment
+        android:id="@+id/mypageFragment"
+        android:name="com.example.f25_frontend.ui.mypage.MypageFragment"
+        android:label="MypageFragment"
+        tools:layout="@layout/fragment_mypage">
+        <action
+            android:id="@+id/action_mypage_to_mypage_follower"
+            app:destination="@id/mypageFollowerFragment" />
+        <action
+            android:id="@+id/action_mypage_fragment_to_mypage_following"
+            app:destination="@id/mypageFollowingFragment" />
+    </fragment>
+
+    <!-- 마이페이지 팔로워 화면 -->
+    <fragment
+        android:id="@+id/mypageFollowerFragment"
+        android:name="com.example.f25_frontend.ui.mypage.MypageFollowerFragment"
+        android:label="내 팔로워 화면"
+        tools:layout="@layout/fragment_mypage_follower">
+        <action
+            android:id="@+id/action_mypage_follower_to_mypage"
+            app:destination="@id/mypageFragment" />
+    </fragment>
+
+    <!-- 마이페이지 팔로잉 화면 -->
+    <fragment
+        android:id="@+id/mypageFollowingFragment"
+        android:name="com.example.f25_frontend.ui.mypage.MypageFollowingFragment"
+        android:label="내 팔로잉 화면"
+        tools:layout="@layout/fragment_mypage_following">
+        <action
+            android:id="@+id/action_mypage_following_to_mypage"
+            app:destination="@id/mypageFragment" />
+    </fragment>
+
+</navigation>

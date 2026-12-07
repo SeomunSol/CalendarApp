@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingVertical="12dp"
+    android:paddingHorizontal="16dp"
+    android:id="@+id/exploreItemLayout">
+
+    <!-- 프로필 이미지 -->
+    <ImageView
+        android:id="@+id/exploreProfileImage"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:scaleType="centerCrop"
+        android:background="@drawable/ic_profile"
+        android:contentDescription="@string/profile_image" />
+
+    <!-- 사용자 이름 및 아이디 -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:layout_marginStart="12dp">
+
+        <TextView
+            android:id="@+id/exploreUserName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="UserName"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:textColor="@android:color/black" />
+
+        <TextView
+            android:id="@+id/exploreId"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="\@UserID"
+            android:textSize="12sp"
+            android:textColor="#999999" />
+    </LinearLayout>
+
+    <!-- 팔로우 / 팔로잉 버튼 -->
+    <Button
+        android:id="@+id/exploreFollowBtn"
+        android:layout_width="100dp"
+        android:layout_height="50dp"
+        android:paddingHorizontal="20dp"
+        android:text="팔로우"
+        android:textSize="13sp"
+        android:textColor="@android:color/white"
+        android:background="@drawable/btn_follow_black"
+        android:gravity="center" />
+</LinearLayout>
