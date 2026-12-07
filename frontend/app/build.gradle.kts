@@ -1,3 +1,13 @@
+import java.util.Properties
+
+// local.properties(커밋 제외)의 API_BASE_URL을 읽는다. 없으면 에뮬레이터에서 본 로컬 서버를 사용한다.
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val apiBaseUrl = (localProps.getProperty("API_BASE_URL") ?: "http://10.0.2.2:8000")
+    .trim().trimEnd('/') + "/"
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -17,6 +27,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,6 +52,7 @@ android {
     buildFeatures {
         dataBinding = true
         viewBinding = true
+        buildConfig = true
     }
 }
 

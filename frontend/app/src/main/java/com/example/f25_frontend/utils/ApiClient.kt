@@ -1,5 +1,6 @@
 package com.example.f25_frontend.utils
 
+import com.example.f25_frontend.BuildConfig
 import com.example.f25_frontend.MyApplication
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -14,20 +15,19 @@ import java.io.IOException
     Bearer 보안 헤더, 디버깅 모듈 인터셉터
 */
 object ApiClient {
-    private val REAL_SERVER_URL:String = "https://f25-backend.onrender.com/"
-//    private val DEV_SERVER_URL:String = "https://10.0.0.2:8000/"
+    private val SERVER_URL:String = BuildConfig.API_BASE_URL
 
 //  로그인 전 Bearer Authorization 토큰이 없을 때 백엔드 통신 메소드
     fun getNoAuthApiClient(): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(REAL_SERVER_URL)
+            .baseUrl(SERVER_URL)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
 //  Bearer Authorization 토큰을 인터셉터를 활용하여 자동 추가한 후 백엔드 통신 메소드
     fun getAuthApiClient(): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(REAL_SERVER_URL)
+            .baseUrl(SERVER_URL)
             .client(provideOkHttpClient(AppInterceptor()))
             .addConverterFactory(GsonConverterFactory.create())
             .build()
