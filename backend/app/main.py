@@ -7,7 +7,7 @@ from app.api import (auth, user, todo, push, healthz)
 
 # FastAPI 앱 생성
 app = FastAPI(
-    title="My FastAPI Project",
+    title="투두두 API",
     version="1.0.0",
     description="A simple FastAPI example with clean structure.",
 )
@@ -46,7 +46,7 @@ def custom_openapi():
         return app.openapi_schema
 
     openapi_schema = get_openapi(
-        title="Your App Name",
+        title=app.title,
         version="1.0.0",
         description="API 문서",
         routes=app.routes,
