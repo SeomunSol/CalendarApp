@@ -71,6 +71,10 @@ class MainActivity : AppCompatActivity() {
             binding.navBarBottom.visibility = if (signedOut) View.GONE else View.VISIBLE
         }
         NavigationUI.setupWithNavController(binding.navBarBottom, navController)
+        // 선택된 탭을 다시 누르면 그 탭의 첫 화면으로 돌아간다.
+        binding.navBarBottom.setOnItemReselectedListener { item ->
+            navController.popBackStack(item.itemId, false)
+        }
         binding.btnPopBackStack.setOnClickListener{
             // 시작 화면까지 제거하면 빈 화면이 되므로 이전 화면이 있을 때만 뒤로 간다.
             if (navController.previousBackStackEntry != null) navController.popBackStack()
