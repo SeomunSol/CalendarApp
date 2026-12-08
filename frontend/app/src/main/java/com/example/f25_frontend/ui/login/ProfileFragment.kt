@@ -55,7 +55,9 @@ class ProfileFragment : Fragment() {
                 return@setOnClickListener
             }
             else{
-                findNavController().navigate(R.id.action_profile_to_todo)
+                // 가입만으로는 토큰이 없으므로 로그인 화면으로 보낸다.
+                Toast.makeText(requireContext(), "가입이 완료되었습니다. 로그인해주세요.", Toast.LENGTH_SHORT).show()
+                findNavController().navigate(R.id.action_profile_to_login)
             }
         }
         return binding.root

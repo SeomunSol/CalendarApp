@@ -54,8 +54,10 @@
         android:label="프로필 설정"
         tools:layout="@layout/fragment_profile">
         <action
-            android:id="@+id/action_profile_to_todo"
-            app:destination="@id/todoFragment" />
+            android:id="@+id/action_profile_to_login"
+            app:destination="@id/loginFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <!-- 메인 화면 (TodoFragment) -->
