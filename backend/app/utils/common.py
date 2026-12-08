@@ -3,7 +3,7 @@ import uuid
 
 def generate_uuid_with_timestamp():
     uid = str(uuid.uuid4())
-    timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+    timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S%f")
     return f"{uid}_{timestamp}"
 
 def created_at_from_id(doc_id: str) -> str:
