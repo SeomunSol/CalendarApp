@@ -107,7 +107,6 @@ class SignupFragment : Fragment() {
                         Log.d("resultSuccess",result.toString())
                     }else{
                         Toast.makeText(requireContext(), "회원가입에 실패하였습니다", Toast.LENGTH_SHORT).show()
-                        findNavController().popBackStack()
                         Log.w("resultFail", response.toString())
                     }
                 }

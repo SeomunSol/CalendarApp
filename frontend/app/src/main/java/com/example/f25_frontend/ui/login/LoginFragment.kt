@@ -89,7 +89,6 @@ class LoginFragment : Fragment() {
 //
 //                        }
                         Toast.makeText(requireContext(), "로그인에 실패하였습니다", Toast.LENGTH_SHORT).show()
-                        findNavController().popBackStack()
                         Log.w("resultFail", response.toString())
                     }
                 }
