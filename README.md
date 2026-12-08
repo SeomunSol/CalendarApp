@@ -196,7 +196,7 @@ cd frontend
 
 | 커밋 작성자 | 담당 역할 | 주요 기여 |
 |---|---|---|
-| I-Chanwoo, Lee Chanu | 백엔드 리드 | 로그인/회원가입, 카테고리·할 일 API, 검색, 푸시 알림, Docker, GitHub Actions |
+| I-Chanwoo | 백엔드 리드 | 로그인/회원가입, 카테고리·할 일 API, 검색, 푸시 알림, Docker, GitHub Actions |
 | solonic | 백엔드 사용자·인증 API, Firebase 인프라 구성 | 아이디 중복 확인, 토큰 검증, 팔로우, 회원 탈퇴, 사용자 API REST 정리 |
 | Josuyeon | 프론트엔드 앱 구조·화면 | 앱 구조와 내비게이션, 로그인/회원가입 화면, API 통신, 탐색·팔로우 화면, FCM 수신, 로고 |
 | ssoyeonii | 프론트엔드 할 일 화면 | 할 일 메인 화면, 카테고리 설정, 할 일 추가 |
