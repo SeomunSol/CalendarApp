@@ -35,7 +35,10 @@ object ApiClient {
 //  RETROFIT2 통신 모듈에 디버깅을 위해 로그 인터셉터와 헤더 자동 추가 인터셉터 설정
     private fun provideOkHttpClient(interceptor: AppInterceptor): OkHttpClient
             = OkHttpClient.Builder().run {
-                addInterceptor(HttpLoggingInterceptor().let{it.setLevel(HttpLoggingInterceptor.Level.BODY)})
+//              토큰·비밀번호가 남지 않도록 디버그 빌드에서 요청 줄과 응답 코드만 기록
+                addInterceptor(HttpLoggingInterceptor().let{it.setLevel(
+                    if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
+                )})
                 addInterceptor(interceptor)
                 build()
     }

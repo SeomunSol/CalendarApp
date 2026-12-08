@@ -16,7 +16,6 @@ import com.example.f25_frontend.model.UserDto
 import com.example.f25_frontend.utils.ApiClient
 import com.example.f25_frontend.utils.RetrofitUtil
 import com.google.firebase.messaging.FirebaseMessaging
-import com.google.gson.Gson
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -67,13 +66,11 @@ class LoginFragment : Fragment() {
 
         val service: RetrofitUtil = ApiClient.getNoAuthApiClient().create(RetrofitUtil::class.java)
         val newUser = LoginRequest(id = userId, password = password, deviceToken=deviceToken)
-        Log.d("userData", Gson().toJson(newUser))
         service.login(newUser)
             .enqueue(object : Callback<UserDto> {
                 override fun onResponse(call: Call<UserDto>, response: Response<UserDto>) {
                     if(response.isSuccessful){
                         val result:UserDto? = response.body()
-                        Log.d("resultLogin",result.toString())
                         MyApplication.prefs.setString("uId", result?.uId)
                         MyApplication.prefs.setString("id", result?.id)
                         MyApplication.prefs.setString("userName", result?.userName)

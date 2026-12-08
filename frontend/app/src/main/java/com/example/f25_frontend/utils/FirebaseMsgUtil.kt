@@ -46,7 +46,7 @@ class FirebaseMsgUtil : FirebaseMessagingService() {
     private fun needsToBeScheduled() = true
 //    FCM 토큰 갱신 시 서버측에 토큰 업데이트
     override fun onNewToken(token: String) {
-        Log.d(TAG, "토큰 갱신: $token")
+        Log.d(TAG, "토큰 갱신")
         sendRegistrationToServer(token)
     }
 
@@ -64,7 +64,7 @@ class FirebaseMsgUtil : FirebaseMessagingService() {
 
     private fun sendRegistrationToServer(token: String?) {
         // TODO: Implement this method to send token to your app server.
-        Log.d(TAG, "서버 전송 토큰($token)")
+        Log.d(TAG, "서버 전송 미구현")
     }
 
     private fun sendNotification(messageBody: String) {
