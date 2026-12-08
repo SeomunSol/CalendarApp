@@ -159,18 +159,8 @@ class ExploreFragment : Fragment() {
     }
 //    사용자가 탐색 유저를 팔로우 여부 체크 후 팔로우/언팔로우 요청 전송
     private fun onExploreUserFollowClick(user: UserDto) {
-        if (user.followers != null) {
-            if(user.followers.isEmpty()) actionFollow(user)
-            else {
-                for (index in user.followers.indices) {
-                    if (! user.followers.get(index).equals(MyApplication.prefs.getString("id"))) {
-                        actionFollow(user)
-                    } else if (user.followers.get(index).equals(MyApplication.prefs.getString("id"))) {
-                        actionUnFollow(user)
-                    }
-                }
-            }
-        }
+        val followers = user.followers ?: return
+        if (MyApplication.prefs.getString("id") in followers) actionUnFollow(user) else actionFollow(user)
     }
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

@@ -81,37 +81,19 @@ class ExploreUserFragment : Fragment() {
         binding.tvUserName.text=user.userName
         binding.tvUserId.text=user.id
         binding.tvFollowing.text="팔로잉 "+user.following?.size
-        binding.tvFollower.text="팔로워 "+user.followers?.size
 
-        if (user.followers != null) {
-            if(user.followers.isNotEmpty()){
-                for (index in user.followers.indices)
-                    if (user.followers[index] != MyApplication.prefs.getString("id"))
-                        setFollowBtn(user)
-                    else if (user.followers[index] == MyApplication.prefs.getString("id"))
-                        setUnFollowBtn(user)
-            }
-            else{
-                setFollowBtn(user)
-            }
-        }
+        renderFollowState(user)
     }
+//    팔로워 수와 버튼을 현재 팔로워 목록 기준으로 한 번에 그린다.
     @SuppressLint("SetTextI18n")
-    fun setFollowBtn(user: UserDto){
-        if(user.followers!=null)
-            binding.tvFollower.text="팔로워 "+ user.followers.size.toString()
-        binding.btnFollow.text="팔로우 하기"
+    private fun renderFollowState(user: UserDto){
+        arguments?.putSerializable("exploreUser", user)
+        val followers = user.followers.orEmpty()
+        val isFollowing = MyApplication.prefs.getString("id") in followers
+        binding.tvFollower.text = "팔로워 " + followers.size
+        binding.btnFollow.text = if (isFollowing) "팔로잉 중" else "팔로우 하기"
         binding.btnFollow.setOnClickListener{
-            actionFollow(user)
-        }
-    }
-    @SuppressLint("SetTextI18n")
-    fun setUnFollowBtn(user: UserDto){
-        if(user.followers!=null)
-            binding.tvFollower.text="팔로워 "+ user.followers.size.plus(1).toString()
-        binding.btnFollow.text="팔로잉 중"
-        binding.btnFollow.setOnClickListener{
-            actionUnFollow(user)
+            if (isFollowing) actionUnFollow(user) else actionFollow(user)
         }
     }
     private fun actionFollow(user: UserDto) {
@@ -122,9 +104,9 @@ class ExploreUserFragment : Fragment() {
                     call: Call<JsonElement>,
                     response: Response<JsonElement>
                 ) {
+                    if (_binding == null) return
                     if (response.code() == 200) {
-                        /* 백엔드로부터 요청 성공 시 데이터 무결성을 위해 user 정보를 반환 요청하였으나 엔드포인트 수정이 되지 않음*/
-                        setUnFollowBtn(user)
+                        renderFollowState(user.copy(followers = user.followers.orEmpty() + MyApplication.prefs.getString("id")))
                     } else if (response.code() == 400) {
                         /* 백엔드로부터 statusCode 및 message 반환 요청하였으나 엔드포인트 수정이 되지 않음*/
                         Toast.makeText(requireContext(), response.message().toString(), Toast.LENGTH_SHORT).show()
@@ -145,9 +127,9 @@ class ExploreUserFragment : Fragment() {
                     call: Call<JsonElement>,
                     response: Response<JsonElement>
                 ) {
+                    if (_binding == null) return
                     if(response.code()==200){
-                        /* 백엔드로부터 요청 성공 시 데이터 무결성을 위해 user 정보를 반환 요청하였으나 엔드포인트 수정이 되지 않음*/
-                        setFollowBtn(user)
+                        renderFollowState(user.copy(followers = user.followers.orEmpty() - MyApplication.prefs.getString("id")))
                     }
                     else if(response.code()==400){
                         /* 백엔드로부터 statusCode 및 message 반환 요청하였으나 엔드포인트 수정이 되지 않음*/
