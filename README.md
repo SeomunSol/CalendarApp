@@ -75,9 +75,9 @@ uvicorn app.main:app --port 8000
 커밋 수는 팀 저장소의 모든 브랜치 기준이며 병합 커밋을 포함합니다. 저장소 통합 이후의 커밋은 제외했습니다.
 `archive/*` 브랜치에는 `main`에 합쳐지지 않은 팀 작업이 보존되어 있습니다.
 
-## 내 기여 (서문솔, GitHub: SeomunSol)
+## 내 기여 (SeomunSol)
 
-### 백엔드 사용자·인증 API (커밋으로 확인되는 작업)
+### 백엔드 사용자·인증 API 
 
 커밋 작성자는 `solonic`입니다. 이후 팀원이 경로와 코드를 수정했으므로 현재 코드와 다른 부분이 있습니다.
 
@@ -90,7 +90,7 @@ uvicorn app.main:app --port 8000
 | 회원 탈퇴 | 비밀번호 확인 후 사용자와 관계 데이터 삭제 | `api/user.py`, `services/user_service.py`, `schemas/user.py` |
 | REST 정리 | 사용자 API의 경로와 HTTP 메서드를 리소스 중심으로 변경, 오류 상태 코드 지정 | `api/user.py` |
 
-### Firebase 인프라 구성 (커밋에는 드러나지 않는 작업)
+### Firebase 인프라 구성 
 
 - Firebase 프로젝트 생성, Cloud Firestore 데이터베이스 생성 및 보안 규칙 설정
 - 서버용 서비스 계정 키 발급 및 관리
