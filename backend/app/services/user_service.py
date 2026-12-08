@@ -131,10 +131,16 @@ def save_device_token(user_id: str, token: str):
 # 사용자 및 관련 데이터 삭제
 def delete_user(user_id: str)->bool:
     """
-    회원 탈퇴 처리. 사용자 계정, 팔로우 관계 등을 모두 삭제합니다.
+    회원 탈퇴 처리. 사용자 계정, 할 일, 카테고리, 팔로우 관계를 모두 삭제합니다.
     """
     try:
-        db.collection("users").document(user_id).delete()
+        user_ref = db.collection("users").document(user_id)
+        # Firestore는 문서를 지워도 하위 컬렉션이 남으므로 먼저 직접 삭제한다.
+        for name in ("todos", "categories"):
+            for doc in user_ref.collection(name).stream():
+                doc.reference.delete()
+        user_ref.delete()
+
         follows = db.collection("follow").where("follower_id", "==", user_id).stream()
         for doc in follows:
             doc.reference.delete()
