@@ -1,7 +1,7 @@
 from datetime import datetime
 from app.core.database import db
 from app.schemas.todo import CategoryCreate, CategoryUpdate, TodoCreate, TodoUpdate
-from app.utils.common import generate_uuid_with_timestamp
+from app.utils.common import generate_uuid_with_timestamp, created_at_from_id
 
 def get_user_categories(user: str):
     """
@@ -24,6 +24,8 @@ def get_user_categories(user: str):
                 "name": data.get("name"),
                 "color": data.get("color")
             })
+        # 문서 ID가 무작위 UUID로 시작하므로 만든 순서대로 다시 정렬
+        categories.sort(key=lambda c: created_at_from_id(c["id"]))
         return categories
     except Exception as e:
         print(e)
@@ -85,6 +87,8 @@ def get_user_todos_by_date(user: str, date: str):
                 "repeat": repeat,
                 "checked": data.get("checked")
             })
+        # 같은 날짜 안에서는 만든 순서대로 정렬
+        todos.sort(key=lambda t: (t["duedate"], created_at_from_id(t["id"])))
         return todos
     except Exception as e:
         print(e)
