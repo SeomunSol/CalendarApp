@@ -16,17 +16,11 @@ import com.example.f25_frontend.adapter.CategoryAdapter
 import com.example.f25_frontend.model.CategoryDto
 import com.example.f25_frontend.model.TaskDto
 import com.example.f25_frontend.adapter.WeekAdapter
-import com.example.f25_frontend.utils.ApiClient
-import com.example.f25_frontend.utils.RetrofitUtil
 import com.example.f25_frontend.viewmodel.CategoryViewModel
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 import java.time.DayOfWeek
 import java.time.LocalDate
 /*
     @Author 조수연, 김소연
-    @TODO 내 일정 서버 연동 개발 예정
 */
 class TodoFragment : Fragment() {
 
@@ -77,6 +71,14 @@ class TodoFragment : Fragment() {
             updateCategoryProgress(categories)
         }
 
+        categoryViewModel.errorMessage.observe(viewLifecycleOwner) { message ->
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                categoryViewModel.errorShown()
+            }
+        }
+        categoryViewModel.refresh()
+
         btnPrevWeek.setOnClickListener { shiftWeek(-1) }
         btnNextWeek.setOnClickListener { shiftWeek(1) }
         btnEditCategory.setOnClickListener {
@@ -107,14 +109,9 @@ class TodoFragment : Fragment() {
             onAddTaskClick = { category ->
                 showAddTaskDialog(category)
             },
-            onTaskChecked = { task ->
-                task.isDone = !task.isDone
-                categoryViewModel.updateSelectedDate(selectedDate)
-            },
-            onTaskDeleted = { task ->
-                categoryViewModel.removeTask(selectedDate, task)
-                categoryViewModel.updateSelectedDate(selectedDate)
-            }
+            onTaskChecked = { task -> categoryViewModel.toggleTask(task) },
+            onTaskDeleted = { task -> categoryViewModel.removeTask(task) },
+            onTaskEdit = { task -> showEditTaskDialog(task) }
         )
 
         categoryRecyclerView.layoutManager = LinearLayoutManager(requireContext())
@@ -128,15 +125,15 @@ class TodoFragment : Fragment() {
     }
 
     private fun showAddTaskDialog(categoryDto: CategoryDto) {
-        val dialog = AddTaskDialog(
-            context = requireContext(),
-            categoryDto = categoryDto,
-            date = selectedDate,
-            onTaskAdded = {
-                categoryViewModel.updateSelectedDate(selectedDate)
-            }
-        )
-        dialog.show()
+        AddTaskDialog(requireContext(), categoryDto.name) { title, repeat ->
+            categoryViewModel.addTask(categoryDto, title, repeat)
+        }.show()
+    }
+
+    private fun showEditTaskDialog(task: TaskDto) {
+        AddTaskDialog(requireContext(), task.categoryDto.name, initialTitle = task.title) { title, _ ->
+            categoryViewModel.renameTask(task, title)
+        }.show()
     }
 
     private fun refreshTaskListForDate(date: LocalDate) {}

@@ -3,20 +3,18 @@ package com.example.f25_frontend.ui.todo
 import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import com.example.f25_frontend.R
-import com.example.f25_frontend.model.CategoryDto
-import com.example.f25_frontend.model.TaskDto
-import java.time.LocalDate
 /*
     @Author 김소연
 */
 class AddTaskDialog(
     context: Context,
-    private val categoryDto: CategoryDto,
-    private val date: LocalDate,
-    private val onTaskAdded: () -> Unit
+    private val categoryName: String,
+    private val initialTitle: String? = null,   // 값이 있으면 제목 수정 창으로 동작
+    private val onConfirm: (title: String, repeat: String) -> Unit
 ) : Dialog(context) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,7 +35,16 @@ class AddTaskDialog(
         val cbRepeatWeekly = findViewById<CheckBox>(R.id.cbRepeatFriday)  // 이름이 Weekly여도 id는 Friday
         val btnAddTaskConfirm = findViewById<Button>(R.id.btnAddTaskConfirm)
 
-        tvCategoryTitle.text = categoryDto.name
+        tvCategoryTitle.text = categoryName
+
+        if (initialTitle != null) {
+            findViewById<TextView>(R.id.tvDialogTitle).text = "일정 수정"
+            etTaskTitle.setText(initialTitle)
+            btnAddTaskConfirm.text = "수정하기"
+            findViewById<TextView>(R.id.tvRepeatLabel).visibility = View.GONE
+            cbRepeatDaily.visibility = View.GONE
+            cbRepeatWeekly.visibility = View.GONE
+        }
 
         // ✅ 버튼 클릭 처리
         btnAddTaskConfirm.setOnClickListener {
@@ -48,49 +55,12 @@ class AddTaskDialog(
                 return@setOnClickListener
             }
 
-            val repeatDaily = cbRepeatDaily.isChecked
-            val repeatWeekly = cbRepeatWeekly.isChecked
-
-            when {
-                repeatDaily -> {
-                    val startOfWeek = date.with(java.time.DayOfWeek.MONDAY)
-                    for (i in 0 until 7) {
-                        val day = startOfWeek.plusDays(i.toLong())
-                        val taskDto = TaskDto(
-                            title = taskTitle,
-                            date = day,
-                            categoryDto = categoryDto,
-                            isDone = false
-                        )
-                        categoryDto.tasksByDate.getOrPut(day) { mutableListOf() }.add(taskDto)
-                    }
-                }
-
-                repeatWeekly -> {
-                    for (i in 0 until 4) { // 4주 반복
-                        val weeklyDate = date.plusWeeks(i.toLong())
-                        val taskDto = TaskDto(
-                            title = taskTitle,
-                            date = weeklyDate,
-                            categoryDto = categoryDto,
-                            isDone = false
-                        )
-                        categoryDto.tasksByDate.getOrPut(weeklyDate) { mutableListOf() }.add(taskDto)
-                    }
-                }
-
-                else -> {
-                    val taskDto = TaskDto(
-                        title = taskTitle,
-                        date = date,
-                        categoryDto = categoryDto,
-                        isDone = false
-                    )
-                    categoryDto.tasksByDate.getOrPut(date) { mutableListOf() }.add(taskDto)
-                }
+            val repeat = when {
+                cbRepeatDaily.isChecked -> "daily"
+                cbRepeatWeekly.isChecked -> "weekly"
+                else -> "none"
             }
-
-            onTaskAdded()
+            onConfirm(taskTitle, repeat)
             dismiss()
         }
     }

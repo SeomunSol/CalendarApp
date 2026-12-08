@@ -1,105 +1,111 @@
 package com.example.f25_frontend.viewmodel
 
-import android.graphics.Color
 import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.f25_frontend.model.CategoryDto
+import com.example.f25_frontend.model.CategoryRequest
 import com.example.f25_frontend.model.TaskDto
+import com.example.f25_frontend.model.TodoRequest
+import com.example.f25_frontend.model.colorToHex
+import com.example.f25_frontend.model.toCategoryDtos
+import com.example.f25_frontend.utils.ApiClient
+import com.example.f25_frontend.utils.RetrofitUtil
+import com.google.gson.JsonElement
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 import java.time.LocalDate
 /*
     @Author 김소연
-
+    데이터의 원본은 서버이며, 변경 요청 후에는 다시 조회해 화면을 갱신한다.
 */
 class CategoryViewModel : ViewModel() {
 
-    private val categoryDtoMap = mutableMapOf<LocalDate, MutableList<CategoryDto>>()
+    private val service: RetrofitUtil
+        get() = ApiClient.getAuthApiClient().create(RetrofitUtil::class.java)
 
     private val _selectedDate = MutableLiveData<LocalDate>(LocalDate.now())
     val selectedDate: LiveData<LocalDate> get() = _selectedDate
 
-    private val _categoriesForSelectedDate = MutableLiveData<List<CategoryDto>>()
+    private val _categoriesForSelectedDate = MutableLiveData<List<CategoryDto>>(emptyList())
     val categoriesForSelectedDate: LiveData<List<CategoryDto>> get() = _categoriesForSelectedDate
 
-    private val defaultCategories = listOf(
-        CategoryDto(name = "과제(전공)", color = Color.parseColor("#FCDC58"), id="dev1", userId= "devId"),
-        CategoryDto(name = "과제(교양)", color = Color.parseColor("#DCDC85"), id="dev2", userId= "devId"),
-        CategoryDto(name = "자기계발", color = Color.parseColor("#9B9BFF"), id="dev3", userId= "devId"),
-        CategoryDto(name = "운동", color = Color.parseColor("#A7D397"), id="dev4", userId = "devId"),
-        CategoryDto(name = "취미", color = Color.parseColor("#FF9B9B"), id="dev5", userId = "devId")
-    )
+    private val _errorMessage = MutableLiveData<String?>()
+    val errorMessage: LiveData<String?> get() = _errorMessage
 
-    init {
-        val today = _selectedDate.value ?: LocalDate.now()
-//        Log.d("color data?:::",defaultCategories.toString())
-        categoryDtoMap[today] = defaultCategories.map { it.copy() }.toMutableList()
-        _categoriesForSelectedDate.value = categoryDtoMap[today]
+    fun errorShown() {
+        _errorMessage.value = null
     }
 
     fun updateSelectedDate(date: LocalDate) {
         _selectedDate.value = date
-        if (!categoryDtoMap.containsKey(date)) {
-            categoryDtoMap[date] = defaultCategories.map { it.copy() }.toMutableList()
-        }
-        _categoriesForSelectedDate.value = categoryDtoMap[date]
+        refresh()
     }
 
-    // ✅ 내부 selectedDate 기준 추가 함수
-    fun addCategory(categoryDto: CategoryDto) {
+    // 선택한 날짜의 카테고리와 할 일을 서버에서 다시 읽는다.
+    fun refresh() {
         val date = _selectedDate.value ?: return
-        addCategory(date, categoryDto)
-    }
-
-    fun updateCategory(old: CategoryDto, new: CategoryDto) {
-        val date = _selectedDate.value ?: return
-        updateCategory(date, old, new)
-    }
-
-    fun deleteCategory(categoryDto: CategoryDto) {
-        val date = _selectedDate.value ?: return
-        deleteCategory(date, categoryDto)
-    }
-
-    // ✅ 날짜 지정 가능한 오버로드 함수들
-    fun addCategory(date: LocalDate, categoryDto: CategoryDto) {
-        val list = categoryDtoMap.getOrPut(date) { defaultCategories.map { it.copy() }.toMutableList() }
-        list.add(categoryDto)
-        if (_selectedDate.value == date) {
-            _categoriesForSelectedDate.value = list.toList()
-        }
-    }
-
-    fun updateCategory(date: LocalDate, old: CategoryDto, new: CategoryDto) {
-        val list = categoryDtoMap[date] ?: return
-        val index = list.indexOfFirst { it.id == old.id }
-        if (index != -1) {
-            list[index] = new
-            if (_selectedDate.value == date) {
-                _categoriesForSelectedDate.value = list.toList()
+        service.getMyCategories().handle { categories ->
+            service.getMyTasks(date.toString()).handle { todos ->
+                // 응답을 기다리는 동안 날짜가 바뀌었으면 버린다.
+                if (date == _selectedDate.value) {
+                    _categoriesForSelectedDate.value = toCategoryDtos(categories, todos, date)
+                }
             }
         }
     }
 
-    fun deleteCategory(date: LocalDate, categoryDto: CategoryDto) {
-        val list = categoryDtoMap[date] ?: return
-        list.removeIf { it.id == categoryDto.id }
-        if (_selectedDate.value == date) {
-            _categoriesForSelectedDate.value = list.toList()
-        }
+    fun addCategory(name: String, color: Int) =
+        service.addCategory(CategoryRequest(name = name, color = colorToHex(color))).thenRefresh()
+
+    fun updateCategory(category: CategoryDto, name: String, color: Int) =
+        service.updateCategory(category.id, CategoryRequest(name = name, color = colorToHex(color))).thenRefresh()
+
+    fun deleteCategory(category: CategoryDto) =
+        service.deleteCategory(category.id).thenRefresh()
+
+    fun addTask(category: CategoryDto, title: String, repeat: String) {
+        val date = _selectedDate.value ?: return
+        service.addTasks(
+            TodoRequest(name = title, categoryId = category.id, dueDate = date.toString(), repeat = repeat)
+        ).thenRefresh()
     }
 
-    fun removeTask(date: LocalDate, taskDto: TaskDto) {
-        val list = categoryDtoMap[date] ?: return
-        for (category in list) {
-            val tasks = category.tasksByDate[date]
-            if (tasks != null && tasks.contains(taskDto)) {
-                val updatedTasks = tasks.toMutableList().apply { remove(taskDto) }
-                category.tasksByDate[date] = updatedTasks
+    // 제목만 바꾼다. 완료 여부와 반복 설정은 보내지 않아 서버 값이 유지된다.
+    fun renameTask(task: TaskDto, title: String) =
+        service.updateTodo(
+            task.id, TodoRequest(name = title, categoryId = task.categoryDto.id, dueDate = task.dueDate)
+        ).thenRefresh()
+
+    fun toggleTask(task: TaskDto) =
+        service.patchTodo(task.id).thenRefresh()
+
+    fun removeTask(task: TaskDto) =
+        service.deleteTodo(task.id).thenRefresh()
+
+    // 실패해도 다시 조회해 화면(체크박스 등)을 서버 상태로 되돌린다.
+    private fun Call<JsonElement>.thenRefresh() = handle(onError = { refresh() }) { refresh() }
+
+    private fun <T> Call<T>.handle(onError: () -> Unit = {}, onSuccess: (T) -> Unit) {
+        enqueue(object : Callback<T> {
+            override fun onResponse(call: Call<T>, response: Response<T>) {
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    onSuccess(body)
+                } else {
+                    Log.w("CategoryViewModel", "HTTP ${response.code()}")
+                    _errorMessage.value = "요청에 실패했습니다."
+                    onError()
+                }
             }
-        }
-        if (_selectedDate.value == date) {
-            _categoriesForSelectedDate.value = list.toList()
-        }
+
+            override fun onFailure(call: Call<T>, t: Throwable) {
+                Log.w("CategoryViewModel", t.toString())
+                _errorMessage.value = "서버와의 통신에 실패하였습니다."
+                onError()
+            }
+        })
     }
 }
