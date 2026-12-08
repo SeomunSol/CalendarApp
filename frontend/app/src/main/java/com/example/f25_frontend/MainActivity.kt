@@ -107,6 +107,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun showHome() = setStartScreen(R.id.todoFragment)
+    fun showLogin() = setStartScreen(R.id.loginFragment)
 
     // 로그인 상태에 맞는 시작 화면으로 내비게이션 그래프를 다시 설정한다.
     private fun setStartScreen(destinationId: Int) {

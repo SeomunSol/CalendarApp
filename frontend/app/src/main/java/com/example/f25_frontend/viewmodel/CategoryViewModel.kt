@@ -35,6 +35,13 @@ class CategoryViewModel : ViewModel() {
     private val _errorMessage = MutableLiveData<String?>()
     val errorMessage: LiveData<String?> get() = _errorMessage
 
+    // 로그아웃 시 이전 계정의 데이터를 비운다.
+    fun clear() {
+        _selectedDate.value = LocalDate.now()
+        _categoriesForSelectedDate.value = emptyList()
+        _errorMessage.value = null
+    }
+
     fun errorShown() {
         _errorMessage.value = null
     }
