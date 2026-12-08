@@ -93,7 +93,7 @@ class MainActivity : AppCompatActivity() {
             NotificationChannel(
                 channelId,
                 channelName,
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )
 

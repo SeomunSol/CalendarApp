@@ -37,10 +37,10 @@ class FirebaseMsgUtil : FirebaseMessagingService() {
                 handleNow()
             }
         }
+//        앱이 화면에 떠 있을 때는 시스템이 알림을 띄우지 않으므로 직접 표시한다.
         remoteMessage.notification?.let {
-            Log.d(TAG, "메세지 알림 내용: ${it.body}")
+            sendNotification(it.title, it.body)
         }
-        /* sendNotification DOCS 참조하여 FCM 사용 시 반드시 initial 해줄 것*/
     }
 
     private fun needsToBeScheduled() = true
@@ -67,7 +67,7 @@ class FirebaseMsgUtil : FirebaseMessagingService() {
         Log.d(TAG, "서버 전송 미구현")
     }
 
-    private fun sendNotification(messageBody: String) {
+    private fun sendNotification(title: String?, messageBody: String?) {
         val intent = Intent(this, MainActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val requestCode = 0
@@ -78,11 +78,11 @@ class FirebaseMsgUtil : FirebaseMessagingService() {
             PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val channelId = "fcm_default_channel"
+        val channelId = getString(R.string.default_notification_channel_id)
         val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         val notificationBuilder = Builder(this, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("FCM Message")
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title ?: getString(R.string.app_name))
             .setContentText(messageBody)
             .setAutoCancel(true)
             .setSound(defaultSoundUri)
@@ -94,7 +94,7 @@ class FirebaseMsgUtil : FirebaseMessagingService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Channel human readable title",
+                getString(R.string.default_notification_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT,
             )
             notificationManager.createNotificationChannel(channel)
