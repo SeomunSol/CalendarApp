@@ -1,8 +1,10 @@
 package com.example.f25_frontend.utils
 
-import com.example.f25_frontend.model.CategoryDto
+import com.example.f25_frontend.model.CategoryRequest
+import com.example.f25_frontend.model.CategoryResponse
 import com.example.f25_frontend.model.LoginRequest
-import com.example.f25_frontend.model.TaskDto
+import com.example.f25_frontend.model.TodoRequest
+import com.example.f25_frontend.model.TodoResponse
 import com.example.f25_frontend.model.UserDto
 import com.google.gson.JsonElement
 import retrofit2.Call
@@ -92,54 +94,49 @@ interface RetrofitUtil {
    @GET("/api/todo/me")
    fun getMyTasks(
        @Query("date") date: String
-   ): Call<List<TaskDto>>
+   ): Call<List<TodoResponse>>
 //   타인 일정 목록 조회
    @GET("/api/todo/{id}")
    fun getTasks(
        @Path("id") id: String, @Query("date") date: String
-   ): Call<List<TaskDto>>
+   ): Call<List<TodoResponse>>
 //   새 일정 추가
    @POST("/api/todo")
    fun addTasks(
-       @Body taskDto:TaskDto
+       @Body todo: TodoRequest
    ): Call<JsonElement>
 //   @TODO 그룹 일정 조회
    @GET("/api/todos/shared")
    fun getSharedTasks(
        @Query("date") date:String, @Query("user_id") id:String
    ): Call<JsonElement>
-//    @TODO 타인 카테고리 조회 화면 &&& 스크롤뷰로 변경
+//   내 카테고리 조회
+   @GET("/api/categories/me")
+   fun getMyCategories(): Call<List<CategoryResponse>>
 //   해당 id 카테고리 정보 조회
    @GET("/api/categories/{id}")
    fun getCategory(
        @Path("id") id:String
-   ): Call<List<CategoryDto>>
+   ): Call<List<CategoryResponse>>
 //   내 카테고리 추가
    @POST("/api/categories")
    fun addCategory(
-       @Body categoryDto: CategoryDto
+       @Body category: CategoryRequest
    ): Call<JsonElement>
 //   내 카테고리 수정
    @PUT("/api/categories/{category_id}")
    fun updateCategory(
-       @Path("category_id") categoryId: String
+       @Path("category_id") categoryId: String, @Body category: CategoryRequest
    ): Call<JsonElement>
 //   내 카테고리 삭제
    @DELETE("/api/categories/{category_id}")
    fun deleteCategory(
        @Path("category_id") categoryId: String
    ): Call<JsonElement>
-
-    //    @TODO 타인 일정 조회 화면 &&& 스크롤뷰로 변경
-   @GET("/api/todo/{id}")
-   fun getTodo(
-       @Path("id") id: String, @Query("date") date: String
-    ): Call<List<TaskDto>>
-
 //   내 일정 수정
    @PUT("/api/todo/{todo_id}")
    fun updateTodo(
-       @Path("todo_id") todoId: String
+       @Path("todo_id") todoId: String, @Body todo: TodoRequest
    ): Call<JsonElement>
 //   내 일정 삭제
    @DELETE("/api/todo/{todo_id}")

@@ -14,6 +14,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.f25_frontend.MyApplication
 import com.example.f25_frontend.R
 import com.example.f25_frontend.model.CategoryDto
+import com.example.f25_frontend.model.CategoryRequest
+import com.example.f25_frontend.model.colorToHex
 import com.example.f25_frontend.adapter.CategorySettingAdapter
 import com.example.f25_frontend.utils.ApiClient
 import com.example.f25_frontend.utils.RetrofitUtil
@@ -126,8 +128,8 @@ class CategorySettingFragment : Fragment() {
             if (name.isNotEmpty()) {
                 val categoryDto = CategoryDto(name = name, color = selectedColor[0], id= System.currentTimeMillis().toString(), userId = "devId")
                 viewModel.addCategory(selectedDate, categoryDto)
-                val service: RetrofitUtil = ApiClient.getNoAuthApiClient().create(RetrofitUtil::class.java)
-                service.addCategory(categoryDto)
+                val service: RetrofitUtil = ApiClient.getAuthApiClient().create(RetrofitUtil::class.java)
+                service.addCategory(CategoryRequest(name = name, color = colorToHex(selectedColor[0])))
                     .enqueue(object : Callback<JsonElement> {
                         override fun onResponse(
                             call: Call<JsonElement>,
