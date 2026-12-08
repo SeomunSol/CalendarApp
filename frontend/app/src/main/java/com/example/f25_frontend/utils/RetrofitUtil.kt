@@ -99,7 +99,7 @@ interface RetrofitUtil {
        @Path("id") id: String, @Query("date") date: String
    ): Call<List<TaskDto>>
 //   새 일정 추가
-   @POST("/api/todos")
+   @POST("/api/todo")
    fun addTasks(
        @Body taskDto:TaskDto
    ): Call<JsonElement>
@@ -110,12 +110,12 @@ interface RetrofitUtil {
    ): Call<JsonElement>
 //    @TODO 타인 카테고리 조회 화면 &&& 스크롤뷰로 변경
 //   해당 id 카테고리 정보 조회
-   @GET("/api/category/{id}")
+   @GET("/api/categories/{id}")
    fun getCategory(
        @Path("id") id:String
    ): Call<List<CategoryDto>>
 //   내 카테고리 추가
-   @POST("/api/category")
+   @POST("/api/categories")
    fun addCategory(
        @Body categoryDto: CategoryDto
    ): Call<JsonElement>
@@ -137,17 +137,17 @@ interface RetrofitUtil {
     ): Call<List<TaskDto>>
 
 //   내 일정 수정
-   @PUT("/api/todos/{todo_id}")
+   @PUT("/api/todo/{todo_id}")
    fun updateTodo(
        @Path("todo_id") todoId: String
    ): Call<JsonElement>
 //   내 일정 삭제
-   @DELETE("/api/todos/{todo_id}")
+   @DELETE("/api/todo/{todo_id}")
    fun deleteTodo(
        @Path("todo_id") todoId: String
    ): Call<JsonElement>
 //   내 일정 정보 변경(완료)
-   @PATCH("/api/todos/{todo_id}/check")
+   @PATCH("/api/todo/{todo_id}/check")
    fun patchTodo(
        @Path("todo_id") todoId: String
    ): Call<JsonElement>
