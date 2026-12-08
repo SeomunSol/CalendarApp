@@ -1,6 +1,7 @@
 package com.example.f25_frontend.ui.login
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,6 +10,12 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.f25_frontend.R
 import com.example.f25_frontend.databinding.FragmentProfileBinding
+import com.example.f25_frontend.model.UserDto
+import com.example.f25_frontend.utils.ApiClient
+import com.example.f25_frontend.utils.RetrofitUtil
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 /*
     @Author 조수연
     회원가입 후 프로필 이미지, 닉네임 설정 화면
@@ -23,31 +30,6 @@ class ProfileFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentProfileBinding.inflate(inflater, container, false)
-        //        @TODO 무결성 직렬화 데이터 반환 및 user PUT 엔드포인트 추가 시 주석 해제
-        /*var user: UserDto = arguments?.getSerializable("user") as UserDto
-        val service: retrofitUtil = ApiClient.getNoAuthApiClient().create(retrofitUtil::class.java)
-        service.update(user)
-            .enqueue(object : Callback<UserDto> {
-                override fun onResponse(call: Call<UserDto>, response: Response<UserDto>) {
-                    if(response.isSuccessful){
-                        val result = response.body()
-//                        @TODO 현재 백엔드에서 저장 후 성공 여부만 반환. 데이터 무결성을 위하여 수정 요청.
-                        var user = response : <UserDto> -- Deserialization
-                        findNavController().navigate(R.id.action_profile_to_main, bundle)
-                        Log.d("resultSuccess",result.toString())
-                    }else{
-//                        @TODO 엔드포인트 status_code 명세서 업로드 시 예외 처리 개발 예정
-                        Toast.makeText(requireContext(), "회원가입에 실패하였습니다", Toast.LENGTH_SHORT).show()
-                        findNavController().popBackStack()
-                        Log.w("resultFail", response.toString())
-                    }
-                }
-                override fun onFailure(call: Call<UserDto>, t: Throwable) {
-                    Toast.makeText(requireContext(), "서버와의 통신에 실패하였습니다. 네트워크 통신 상태를 확인해주세요.", Toast.LENGTH_SHORT).show()
-                    Log.w("requestFail", t.toString())
-                }
-            })*/
-
         binding.btnProfileSave.setOnClickListener {
             val name = binding.editTextProfileName.text.toString().trim()
             if (name.isEmpty()) {
@@ -55,12 +37,39 @@ class ProfileFragment : Fragment() {
                 return@setOnClickListener
             }
             else{
-                // 가입만으로는 토큰이 없으므로 로그인 화면으로 보낸다.
-                Toast.makeText(requireContext(), "가입이 완료되었습니다. 로그인해주세요.", Toast.LENGTH_SHORT).show()
-                findNavController().navigate(R.id.action_profile_to_login)
+                createUser(name)
             }
         }
         return binding.root
+    }
+
+    private fun createUser(userName: String) {
+        val newUser = UserDto(
+            id = arguments?.getString("id").orEmpty(),
+            password = arguments?.getString("password").orEmpty(),
+            userName = userName, profileImage = "", uId = "", access_token = "", token_type = "",
+            followers = emptyList(), following = emptyList(), deviceToken = ""
+        )
+        val service: RetrofitUtil = ApiClient.getNoAuthApiClient().create(RetrofitUtil::class.java)
+        service.join(newUser)
+            .enqueue(object : Callback<UserDto> {
+                override fun onResponse(call: Call<UserDto>, response: Response<UserDto>) {
+                    if (!isAdded) return
+                    if (response.isSuccessful) {
+                        // 가입만으로는 토큰이 없으므로 로그인 화면으로 보낸다.
+                        Toast.makeText(requireContext(), "가입이 완료되었습니다. 로그인해주세요.", Toast.LENGTH_SHORT).show()
+                        findNavController().navigate(R.id.action_profile_to_login)
+                    } else {
+                        Toast.makeText(requireContext(), "회원가입에 실패하였습니다", Toast.LENGTH_SHORT).show()
+                        Log.w("resultFail", response.toString())
+                    }
+                }
+                override fun onFailure(call: Call<UserDto>, t: Throwable) {
+                    if (!isAdded) return
+                    Toast.makeText(requireContext(), "서버와의 통신에 실패하였습니다. 네트워크 통신 상태를 확인해주세요.", Toast.LENGTH_SHORT).show()
+                    Log.w("requestFail", t.toString())
+                }
+            })
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
