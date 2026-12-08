@@ -37,6 +37,10 @@ interface RetrofitUtil {
         @Body loginRequest: LoginRequest
     ): Call<UserDto>
 
+//    내 정보 조회
+    @GET("/api/me")
+    fun getMyProfile(): Call<JsonElement>
+
 //    유저 조회
     @GET("/api/users/{id}")
     fun getUser(

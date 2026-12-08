@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
+import com.example.f25_frontend.MainActivity
 import com.example.f25_frontend.MyApplication
 import com.example.f25_frontend.R
 import com.example.f25_frontend.databinding.FragmentLoginBinding
@@ -62,13 +63,12 @@ class LoginFragment : Fragment() {
         return binding.root
     }
     private fun login(userId: String, password: String, deviceToken: String) {
-//        findNavController().navigate(R.id.action_login_to_todo)
-
         val service: RetrofitUtil = ApiClient.getNoAuthApiClient().create(RetrofitUtil::class.java)
         val newUser = LoginRequest(id = userId, password = password, deviceToken=deviceToken)
         service.login(newUser)
             .enqueue(object : Callback<UserDto> {
                 override fun onResponse(call: Call<UserDto>, response: Response<UserDto>) {
+                    if (!isAdded) return
                     if(response.isSuccessful){
                         val result:UserDto? = response.body()
                         MyApplication.prefs.setString("uId", result?.uId)
@@ -76,7 +76,7 @@ class LoginFragment : Fragment() {
                         MyApplication.prefs.setString("userName", result?.userName)
                         MyApplication.prefs.setString("access_token", result?.access_token)
                         MyApplication.prefs.setString("token_type", result?.token_type)
-                        findNavController().navigate(R.id.action_login_to_todo)
+                        (requireActivity() as MainActivity).showHome()
                     }else{
 //                        if(response.headers().get("statusCode")==200){
 //

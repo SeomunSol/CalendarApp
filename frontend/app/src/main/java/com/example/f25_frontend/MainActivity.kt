@@ -1,7 +1,6 @@
 package com.example.f25_frontend
 
 import android.Manifest
-import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -9,8 +8,8 @@ import android.view.Menu
 import android.view.MenuItem
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.AppBarConfiguration
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentValues.TAG
@@ -18,15 +17,21 @@ import android.content.pm.PackageManager
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.navigation.findNavController
 import androidx.navigation.ui.NavigationUI
 import com.example.f25_frontend.databinding.ActivityMainBinding
+import com.example.f25_frontend.utils.ApiClient
+import com.example.f25_frontend.utils.RetrofitUtil
+import com.google.gson.JsonElement
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 /*
     @Author 조수연
     앱 기본 설정, 권한 허가, Fragment 연동용 Navigation 설정, FCM PUSH module 생성
 */
 class MainActivity : AppCompatActivity() {
-    private lateinit var appBarConfiguration : AppBarConfiguration
+    private lateinit var navController : NavController
+    private val authScreens = setOf(R.id.loginFragment, R.id.signupFragment, R.id.profileFragment)
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { isGranted: Boolean ->
@@ -55,19 +60,29 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        val navigationController = findNavController(R.id.nav_host)
-        NavigationUI.setupWithNavController(binding.navBarBottom, navigationController)
+        val host = supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment
+        navController = host.navController
+
+        // 로그인 전 화면에서는 메뉴를 숨긴다.
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            val signedOut = destination.id in authScreens
+            binding.navBarTop.visibility = if (destination.id == R.id.loginFragment) View.GONE else View.VISIBLE
+            binding.btnNotify.visibility = if (signedOut) View.GONE else View.VISIBLE
+            binding.navBarBottom.visibility = if (signedOut) View.GONE else View.VISIBLE
+        }
+        NavigationUI.setupWithNavController(binding.navBarBottom, navController)
         binding.btnPopBackStack.setOnClickListener{
-            navigationController.popBackStack()
+            // 시작 화면까지 제거하면 빈 화면이 되므로 이전 화면이 있을 때만 뒤로 간다.
+            if (navController.previousBackStackEntry != null) navController.popBackStack()
         }
         binding.btnNotify.setOnClickListener{
-            navigationController.navigate(R.id.notifyFragment)
+            navController.navigate(R.id.notifyFragment)
         }
 
-        if(MyApplication.prefs.getString("id") != ""){
-            binding.navBarTop.visibility= View.VISIBLE
-            binding.navBarBottom.visibility= View.VISIBLE
-        }
+        // 저장된 토큰이 있으면 할 일 화면에서 시작한다.
+        val loggedIn = MyApplication.prefs.getString("access_token").isNotEmpty()
+        setStartScreen(if (loggedIn) R.id.todoFragment else R.id.loginFragment)
+        if (loggedIn) checkSession()
 
         askNotificationPermission()
         // FCM PUSH 메세지 전송을 위한 채널 생성
@@ -89,26 +104,33 @@ class MainActivity : AppCompatActivity() {
                 Log.d(TAG, "Key: $key Value: $value")
             }
         }
+    }
 
-        val host: NavHostFragment = supportFragmentManager
-            .findFragmentById(R.id.nav_host) as NavHostFragment? ?: return
-        val navController = host.navController
+    fun showHome() = setStartScreen(R.id.todoFragment)
 
-        appBarConfiguration = AppBarConfiguration(navController.graph)
+    // 로그인 상태에 맞는 시작 화면으로 내비게이션 그래프를 다시 설정한다.
+    private fun setStartScreen(destinationId: Int) {
+        val graph = navController.navInflater.inflate(R.navigation.nav_graph)
+        graph.setStartDestination(destinationId)
+        navController.graph = graph
+    }
 
-        val navInflater = navController.navInflater
-        navInflater.inflate(R.navigation.nav_graph)
-
-        navController.addOnDestinationChangedListener { _, destination, _ ->
-            val dest: String = try {
-                resources.getResourceName(destination.id)
-            } catch (e: Resources.NotFoundException) {
-                destination.id.toString()
-            }
-//            Toast.makeText(this@MainActivity, "Navigated to $dest",
-//                Toast.LENGTH_SHORT).show()
-            Log.d("NavigationActivity", "Navigated to $dest")
-        }
+    // 저장된 토큰이 만료됐거나 무효하면(401) 지우고 로그인 화면으로 보낸다.
+    private fun checkSession() {
+        ApiClient.getAuthApiClient().create(RetrofitUtil::class.java).getMyProfile()
+            .enqueue(object : Callback<JsonElement> {
+                override fun onResponse(call: Call<JsonElement>, response: Response<JsonElement>) {
+                    if (response.code() == 401) {
+                        MyApplication.prefs.setString("access_token", "")
+                        MyApplication.prefs.setString("id", "")
+                        Toast.makeText(this@MainActivity, "다시 로그인해주세요.", Toast.LENGTH_SHORT).show()
+                        setStartScreen(R.id.loginFragment)
+                    }
+                }
+                override fun onFailure(call: Call<JsonElement>, t: Throwable) {
+                    Log.w("checkSession", t.toString())
+                }
+            })
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
