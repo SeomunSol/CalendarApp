@@ -17,7 +17,8 @@ class TaskAdapter(
     private val visible: Int = View.VISIBLE,
     private val taskDtos: List<TaskDto>,
     private val onTaskChecked: (TaskDto) -> Unit,
-    private val onTaskDeleted: (TaskDto) -> Unit
+    private val onTaskDeleted: (TaskDto) -> Unit,
+    private val onTaskEdit: (TaskDto) -> Unit = {}
 ) : RecyclerView.Adapter<TaskAdapter.TaskViewHolder>() {
 
     inner class TaskViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -38,6 +39,7 @@ class TaskAdapter(
         holder.btnDelete.visibility = visible
 
         holder.tvTitle.text = task.title
+        holder.tvTitle.setOnClickListener { onTaskEdit(task) }
 
         // ✅ 중요: 이전 리스너 제거 (RecyclerView 재활용 방지)
         holder.cbTask.setOnCheckedChangeListener(null)

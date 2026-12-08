@@ -1,0 +1,10 @@
+# 비밀값은 이미지에 넣지 않고 실행 환경의 환경 변수·Secret File로 전달한다.
+.env
+.env.*
+**/*.json
+
+# 로컬 산출물
+**/__pycache__/
+**/*.pyc
+app/images/
+.github/

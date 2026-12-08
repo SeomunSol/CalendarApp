@@ -1,7 +1,6 @@
 package com.example.f25_frontend.adapter
 
 import android.graphics.Color
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -40,8 +39,6 @@ class ExploreUserCategoryAdapter(
         val category = categories[position]
         holder.tvCategoryName.text = category.name
         holder.tvCategoryName.setTextColor(category.color)
-//        @FIXME FROM조수연 TO김소연 카테고리 업데이트 과정 확인 필요 (로그 참조)
-        Log.d("onBindViewHolder 내 category name값 :: ", category.name)
         // 할 일 목록
 
         val tasks = category.tasksByDate[selectedDate] ?: emptyList()
@@ -76,11 +73,6 @@ class ExploreUserCategoryAdapter(
 
     fun updateSelectedDate(date: LocalDate) {
         this.selectedDate = date
-        notifyDataSetChanged()
-    }
-
-    fun setTestObjects(tempCategories: List<CategoryDto>){
-        this.categories = tempCategories
         notifyDataSetChanged()
     }
 }

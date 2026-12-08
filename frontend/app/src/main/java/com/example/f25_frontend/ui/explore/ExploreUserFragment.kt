@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,13 +22,11 @@ import com.example.f25_frontend.R
 import com.example.f25_frontend.databinding.FragmentExploreUserBinding
 import com.example.f25_frontend.model.CategoryDto
 import com.example.f25_frontend.model.UserDto
+import com.example.f25_frontend.model.toCategoryDtos
 import com.example.f25_frontend.adapter.WeekAdapter
-import com.example.f25_frontend.adapter.CategoryAdapter
 import com.example.f25_frontend.adapter.ExploreUserCategoryAdapter
-import com.example.f25_frontend.model.TaskDto
 import com.example.f25_frontend.utils.ApiClient
 import com.example.f25_frontend.utils.RetrofitUtil
-import com.example.f25_frontend.viewmodel.CategoryViewModel
 import com.example.f25_frontend.viewmodel.ExploreUserViewModel
 import com.google.gson.JsonElement
 import retrofit2.Call
@@ -37,7 +34,6 @@ import retrofit2.Callback
 import retrofit2.Response
 import java.time.DayOfWeek
 import java.time.LocalDate
-import kotlin.random.Random
 
 /*
     @Author 조수연
@@ -49,7 +45,6 @@ class ExploreUserFragment : Fragment() {
     private lateinit var tvMonthYear: TextView
     private lateinit var btnPrevWeek: ImageButton
     private lateinit var btnNextWeek: ImageButton
-    private lateinit var btnEditCategory: ImageButton
     private lateinit var categoryRecyclerView: RecyclerView
     private lateinit var categoryProgressContainer: LinearLayout
     private lateinit var tvSelectedDateProgress: TextView
@@ -57,7 +52,7 @@ class ExploreUserFragment : Fragment() {
     private lateinit var weekAdapter: WeekAdapter
     private lateinit var categoryAdapter: ExploreUserCategoryAdapter
 
-    private val categoryViewModel: CategoryViewModel by activityViewModels()
+    private lateinit var userId: String
     private var selectedDate: LocalDate = LocalDate.now()
     private var currentWeekStart: LocalDate = LocalDate.now().with(DayOfWeek.MONDAY)
 
@@ -65,7 +60,6 @@ class ExploreUserFragment : Fragment() {
     private val binding get() = _binding!!
     private val exploreUserViewModel: ExploreUserViewModel by activityViewModels()
 
-    private var globalCategories: List<CategoryDto> = listOf()
     @SuppressLint("SetTextI18n")
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -81,37 +75,19 @@ class ExploreUserFragment : Fragment() {
         binding.tvUserName.text=user.userName
         binding.tvUserId.text=user.id
         binding.tvFollowing.text="팔로잉 "+user.following?.size
-        binding.tvFollower.text="팔로워 "+user.followers?.size
 
-        if (user.followers != null) {
-            if(user.followers.isNotEmpty()){
-                for (index in user.followers.indices)
-                    if (user.followers[index] != MyApplication.prefs.getString("id"))
-                        setFollowBtn(user)
-                    else if (user.followers[index] == MyApplication.prefs.getString("id"))
-                        setUnFollowBtn(user)
-            }
-            else{
-                setFollowBtn(user)
-            }
-        }
+        renderFollowState(user)
     }
+//    팔로워 수와 버튼을 현재 팔로워 목록 기준으로 한 번에 그린다.
     @SuppressLint("SetTextI18n")
-    fun setFollowBtn(user: UserDto){
-        if(user.followers!=null)
-            binding.tvFollower.text="팔로워 "+ user.followers.size.toString()
-        binding.btnFollow.text="팔로우 하기"
+    private fun renderFollowState(user: UserDto){
+        arguments?.putSerializable("exploreUser", user)
+        val followers = user.followers.orEmpty()
+        val isFollowing = MyApplication.prefs.getString("id") in followers
+        binding.tvFollower.text = "팔로워 " + followers.size
+        binding.btnFollow.text = if (isFollowing) "팔로잉 중" else "팔로우 하기"
         binding.btnFollow.setOnClickListener{
-            actionFollow(user)
-        }
-    }
-    @SuppressLint("SetTextI18n")
-    fun setUnFollowBtn(user: UserDto){
-        if(user.followers!=null)
-            binding.tvFollower.text="팔로워 "+ user.followers.size.plus(1).toString()
-        binding.btnFollow.text="팔로잉 중"
-        binding.btnFollow.setOnClickListener{
-            actionUnFollow(user)
+            if (isFollowing) actionUnFollow(user) else actionFollow(user)
         }
     }
     private fun actionFollow(user: UserDto) {
@@ -122,9 +98,9 @@ class ExploreUserFragment : Fragment() {
                     call: Call<JsonElement>,
                     response: Response<JsonElement>
                 ) {
+                    if (_binding == null) return
                     if (response.code() == 200) {
-                        /* 백엔드로부터 요청 성공 시 데이터 무결성을 위해 user 정보를 반환 요청하였으나 엔드포인트 수정이 되지 않음*/
-                        setUnFollowBtn(user)
+                        renderFollowState(user.copy(followers = user.followers.orEmpty() + MyApplication.prefs.getString("id")))
                     } else if (response.code() == 400) {
                         /* 백엔드로부터 statusCode 및 message 반환 요청하였으나 엔드포인트 수정이 되지 않음*/
                         Toast.makeText(requireContext(), response.message().toString(), Toast.LENGTH_SHORT).show()
@@ -145,9 +121,9 @@ class ExploreUserFragment : Fragment() {
                     call: Call<JsonElement>,
                     response: Response<JsonElement>
                 ) {
+                    if (_binding == null) return
                     if(response.code()==200){
-                        /* 백엔드로부터 요청 성공 시 데이터 무결성을 위해 user 정보를 반환 요청하였으나 엔드포인트 수정이 되지 않음*/
-                        setFollowBtn(user)
+                        renderFollowState(user.copy(followers = user.followers.orEmpty() - MyApplication.prefs.getString("id")))
                     }
                     else if(response.code()==400){
                         /* 백엔드로부터 statusCode 및 message 반환 요청하였으나 엔드포인트 수정이 되지 않음*/
@@ -166,6 +142,7 @@ class ExploreUserFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val user: UserDto = arguments?.getSerializable("exploreUser") as UserDto
+        userId = user.id
         weekRecyclerView = view.findViewById(R.id.weekRecyclerView)
         tvMonthYear = view.findViewById(R.id.tvMonthYear)
         btnPrevWeek = view.findViewById(R.id.btnPrevWeek)
@@ -180,80 +157,7 @@ class ExploreUserFragment : Fragment() {
         exploreUserViewModel.updateUser(user)
         initUserInfoLayout(user)
 
-        testAssetsInit()
-
-       /*
-        val service: RetrofitUtil = ApiClient.getAuthApiClient().create(RetrofitUtil::class.java)
-        service.getCategory(user.id)
-            .enqueue(object : Callback<List<CategoryDto>> {
-                override fun onResponse(
-                    call: Call<List<CategoryDto>>,
-                    response: Response<List<CategoryDto>>
-                ) {
-                    if (response.body() != null) {
-                        val respCategoryList: List<CategoryDto> = response.body()!!
-                        *//*@FIXME FROM조수연 TO김소연
-                                백엔드 반환값 내 tasksByDate가 비직렬화 과정 중 null 발생하여 초기화 작업 필요. iterator를 통해 임시 조치하였음.*//*
-                        val iteratorCategoryList = respCategoryList.iterator()
-                        while (iteratorCategoryList.hasNext()) {
-                            val iterCateNext = iteratorCategoryList.next()
-                            iterCateNext.tasksByDate = mutableMapOf()
-                        }
-                        *//*@FIXME FROM조수연 TO김소연
-                            updateCategories 함수 내에서 불러온 카테고리 name값이 변경되지않음. (ExploreUserCategoryAdapter.kt 확인)
-                             또한 백엔드측에서 반환 한 color값이 정상 작동하는 지 확인 후 수정 필요.*//*
-                        categoryAdapter.updateCategories(respCategoryList)
-//                      updateCategoryProgress(respCategoryList)
-
-                        service.getTodo(user.id, selectedDate.toString())
-                            .enqueue(object : Callback<List<TaskDto>> {
-                                override fun onResponse(
-                                    call: Call<List<TaskDto>>,
-                                    response: Response<List<TaskDto>>
-                                ) {
-                                    if (response.body() != null) {
-                                        val respTaskList: List<TaskDto> = response.body()!!
-                                        val iteratorTaskList = respTaskList.iterator()
-                                        while (iteratorTaskList.hasNext()) {
-                                            var iterTaskNext = iteratorTaskList.next()
-                                            *//*@FIXME FROM조수연 TO김소연
-                                                respTaskList: List<TaskDto>에서 카테고리별로 dataList를 분리한 후
-                                                respTaskList: List<CategoryDto> 내부 CategoryDto들과 매칭되는 dataList를 tasksByDate에 SET해주세요.
-                                                TODOFragment쪽도 동일하게 적용되어 해당 부분 해결 되어야 완성이 가능합니다.
-                                             *//*
-                                        }
-                                    }
-                                }
-                                override fun onFailure(
-                                    call: Call<List<TaskDto>>,
-                                    t: Throwable
-                                ) {
-                                    TODO("Not yet implemented")
-                                }
-                        })
-                    }
-                }
-                override fun onFailure(call: Call<List<CategoryDto>>, t: Throwable) {
-//                    TODO("Not yet implemented")
-                }
-            })*/
-
-        categoryViewModel.selectedDate.observe(viewLifecycleOwner) { date ->
-            selectedDate = date
-            weekAdapter.updateSelectedDate(date)
-            categoryAdapter.updateSelectedDate(date)
-
-            Log.d("SELECTEDDATE ::: ", date.toString())
-
-        }
-
-        categoryViewModel.categoriesForSelectedDate.observe(viewLifecycleOwner) { categories ->
-            testAssetsInit()
-            categoryAdapter.updateCategories(globalCategories)
-            updateCategoryProgress(globalCategories)
-//            categoryAdapter.updateCategories(categories)
-//            updateCategoryProgress(categories)
-        }
+        selectDate(selectedDate)
 
         btnPrevWeek.setOnClickListener { shiftWeek(-1) }
         btnNextWeek.setOnClickListener { shiftWeek(1) }
@@ -265,10 +169,7 @@ class ExploreUserFragment : Fragment() {
         tvMonthYear.text = "${currentWeekStart.year}년 ${currentWeekStart.monthValue}월"
         val screenWidth = resources.displayMetrics.widthPixels
 
-        weekAdapter = WeekAdapter(weekList, screenWidth) { date ->
-            categoryViewModel.updateSelectedDate(date)
-            refreshTaskListForDate(date)
-        }
+        weekAdapter = WeekAdapter(weekList, screenWidth) { date -> selectDate(date) }
 
         weekRecyclerView.layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
@@ -277,7 +178,7 @@ class ExploreUserFragment : Fragment() {
 
     private fun setupCategoryList() {
         categoryAdapter = ExploreUserCategoryAdapter(
-            categories = globalCategories,
+            categories = emptyList(),
             selectedDate = selectedDate,
             onAddTaskClick = { },
             onTaskChecked = { },
@@ -291,10 +192,47 @@ class ExploreUserFragment : Fragment() {
     private fun shiftWeek(weeks: Long) {
         currentWeekStart = currentWeekStart.plusWeeks(weeks)
         setupWeekView()
-        categoryViewModel.updateSelectedDate(currentWeekStart)
+        selectDate(currentWeekStart)
     }
 
-    private fun refreshTaskListForDate(date: LocalDate) {}
+//    내 화면의 선택 날짜와 섞이지 않도록 이 화면은 날짜를 따로 관리한다.
+    private fun selectDate(date: LocalDate) {
+        selectedDate = date
+        weekAdapter.updateSelectedDate(date)
+        categoryAdapter.updateSelectedDate(date)
+        showSchedule(emptyList())
+        loadSchedule(date)
+    }
+
+//    해당 사용자의 카테고리와 할 일을 서버에서 조회
+    private fun loadSchedule(date: LocalDate) {
+        val service: RetrofitUtil = ApiClient.getAuthApiClient().create(RetrofitUtil::class.java)
+        service.getCategory(userId).handle { categories ->
+            service.getTasks(userId, date.toString()).handle { todos ->
+                if (date == selectedDate) showSchedule(toCategoryDtos(categories, todos, date))
+            }
+        }
+    }
+
+    private fun <T> Call<T>.handle(onSuccess: (T) -> Unit) {
+        enqueue(object : Callback<T> {
+            override fun onResponse(call: Call<T>, response: Response<T>) {
+                if (_binding == null) return
+                val body = response.body()
+                if (response.isSuccessful && body != null) onSuccess(body)
+                else Toast.makeText(requireContext(), "일정을 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
+            }
+            override fun onFailure(call: Call<T>, t: Throwable) {
+                if (_binding == null) return
+                Toast.makeText(requireContext(), "서버와의 통신에 실패하였습니다.", Toast.LENGTH_SHORT).show()
+            }
+        })
+    }
+
+    private fun showSchedule(categories: List<CategoryDto>) {
+        categoryAdapter.updateCategories(categories)
+        updateCategoryProgress(categories)
+    }
 
     @SuppressLint("SetTextI18n")
     private fun updateCategoryProgress(categories: List<CategoryDto>) {
@@ -342,214 +280,4 @@ class ExploreUserFragment : Fragment() {
         super.onDestroyView()
         _binding = null
     }
-    fun testAssetsInit(){
-        val colorArr :List<Int> = mutableListOf<Int>(Color.parseColor("#FCDC58"), Color.parseColor("#DCDC85"), Color.parseColor("#9B9BFF"), Color.parseColor("#A7D397"), Color.parseColor("#FF9B9B"))
-
-        val c1 = CategoryDto(id = "1a", userId = "allenjeffrey4971", name = "과제(전공)", color = colorArr[0], tasksByDate = mutableMapOf())
-        val c2 = CategoryDto(id = "2a", userId = "allenjeffrey4971", name = "과제(교양)", color = colorArr[1], tasksByDate = mutableMapOf())
-        val c3 = CategoryDto(id = "3a", userId = "allenjeffrey4971", name = "자기계발", color = colorArr[2], tasksByDate = mutableMapOf())
-        val c4 = CategoryDto(id = "4a", userId = "allenjeffrey4971", name = "운동", color = colorArr[3], tasksByDate = mutableMapOf())
-        val c5 = CategoryDto(id = "5a", userId = "allenjeffrey4971", name = "취미", color = colorArr[4], tasksByDate = mutableMapOf())
-
-        val t1 = TaskDto(title= "팀플 A", date= LocalDate.parse("2025-07-31"), categoryDto = c1, isDone=true)
-        val t2 = TaskDto(title= "팀플 B", date= LocalDate.parse("2025-07-31"), categoryDto = c1, isDone=true)
-        val t3 = TaskDto(title= "팀플 C", date= LocalDate.parse("2025-07-31"), categoryDto = c1)
-        val t4 = TaskDto(title= "협업 A", date= LocalDate.parse("2025-07-31"), categoryDto = c2)
-        val t5 = TaskDto(title= "협업 B", date= LocalDate.parse("2025-07-31"), categoryDto = c2, isDone=true)
-        val t6 = TaskDto(title= "협업 C", date= LocalDate.parse("2025-07-31"), categoryDto = c2)
-        val t7 = TaskDto(title= "솔플 A", date= LocalDate.parse("2025-07-31"), categoryDto = c3, isDone=true)
-        val t8 = TaskDto(title= "솔플 A", date= LocalDate.parse("2025-07-31"), categoryDto = c3, isDone=true)
-        val t9 = TaskDto(title= "솔플 A", date= LocalDate.parse("2025-07-31"), categoryDto = c3, isDone=true)
-        val t10 = TaskDto(title= "갠플 A", date= LocalDate.parse("2025-07-31"), categoryDto = c4)
-        val t11 = TaskDto(title= "갠플 B", date= LocalDate.parse("2025-07-31"), categoryDto = c4)
-        val t12 = TaskDto(title= "갠플 C", date= LocalDate.parse("2025-07-31"), categoryDto = c4)
-        val t13 = TaskDto(title= "필수 수행 A", date= LocalDate.parse("2025-07-31"), categoryDto = c5)
-        val t14 = TaskDto(title= "필수 수행 B", date= LocalDate.parse("2025-07-31"), categoryDto = c5, isDone=true)
-        val t15 = TaskDto(title= "필수 수행 C", date= LocalDate.parse("2025-07-31"), categoryDto = c5)
-
-        val allTaskList:MutableList<TaskDto> = mutableListOf(t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15)
-
-
-        var mL1:MutableList<TaskDto> = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL1.add(allTaskList[Random.nextInt(15)])
-        }
-        var mL2:MutableList<TaskDto> = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL2.add(allTaskList[Random.nextInt(15)])
-        }
-        var mL3:MutableList<TaskDto> = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL3.add(allTaskList[Random.nextInt(15)])
-        }
-        var mL4:MutableList<TaskDto> = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL4.add(allTaskList[Random.nextInt(15)])
-        }
-        var mL5:MutableList<TaskDto> = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL5.add(allTaskList[Random.nextInt(15)])
-        }
-        c1.tasksByDate.put(LocalDate.parse("2025-07-31"),mL1)
-        c2.tasksByDate.put(LocalDate.parse("2025-07-31"),mL2)
-        c3.tasksByDate.put(LocalDate.parse("2025-07-31"),mL3)
-        c4.tasksByDate.put(LocalDate.parse("2025-07-31"),mL4)
-        c5.tasksByDate.put(LocalDate.parse("2025-07-31"),mL5)
-
-        mL1 = mutableListOf()
-        mL2 = mutableListOf()
-        mL3 = mutableListOf()
-        mL4 = mutableListOf()
-        mL5 = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL1.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL2.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL3.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL4.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL5.add(allTaskList[Random.nextInt(15)])
-        }
-        c1.tasksByDate.put(LocalDate.parse("2025-07-30"),mL1)
-        c2.tasksByDate.put(LocalDate.parse("2025-07-30"),mL2)
-        c3.tasksByDate.put(LocalDate.parse("2025-07-30"),mL3)
-        c4.tasksByDate.put(LocalDate.parse("2025-07-30"),mL4)
-        c5.tasksByDate.put(LocalDate.parse("2025-07-30"),mL5)
-
-        mL1 = mutableListOf()
-        mL2 = mutableListOf()
-        mL3 = mutableListOf()
-        mL4 = mutableListOf()
-        mL5 = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL1.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL2.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL3.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL4.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL5.add(allTaskList[Random.nextInt(15)])
-        }
-        c1.tasksByDate.put(LocalDate.parse("2025-07-29"),mL1)
-        c2.tasksByDate.put(LocalDate.parse("2025-07-29"),mL2)
-        c3.tasksByDate.put(LocalDate.parse("2025-07-29"),mL3)
-        c4.tasksByDate.put(LocalDate.parse("2025-07-29"),mL4)
-        c5.tasksByDate.put(LocalDate.parse("2025-07-29"),mL5)
-        mL1 = mutableListOf()
-        mL2 = mutableListOf()
-        mL3 = mutableListOf()
-        mL4 = mutableListOf()
-        mL5 = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL1.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL2.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL3.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL4.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL5.add(allTaskList[Random.nextInt(15)])
-        }
-        c1.tasksByDate.put(LocalDate.parse("2025-07-28"),mL1)
-        c2.tasksByDate.put(LocalDate.parse("2025-07-28"),mL2)
-        c3.tasksByDate.put(LocalDate.parse("2025-07-28"),mL3)
-        c4.tasksByDate.put(LocalDate.parse("2025-07-28"),mL4)
-        c5.tasksByDate.put(LocalDate.parse("2025-07-28"),mL5)
-        mL1 = mutableListOf()
-        mL2 = mutableListOf()
-        mL3 = mutableListOf()
-        mL4 = mutableListOf()
-        mL5 = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL1.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL2.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL3.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL4.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL5.add(allTaskList[Random.nextInt(15)])
-        }
-        c1.tasksByDate.put(LocalDate.parse("2025-08-01"),mL1)
-        c2.tasksByDate.put(LocalDate.parse("2025-08-01"),mL2)
-        c3.tasksByDate.put(LocalDate.parse("2025-08-01"),mL3)
-        c4.tasksByDate.put(LocalDate.parse("2025-08-01"),mL4)
-        c5.tasksByDate.put(LocalDate.parse("2025-08-01"),mL5)
-        mL1 = mutableListOf()
-        mL2 = mutableListOf()
-        mL3 = mutableListOf()
-        mL4 = mutableListOf()
-        mL5 = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL1.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL2.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL3.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL4.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL5.add(allTaskList[Random.nextInt(15)])
-        }
-        c1.tasksByDate.put(LocalDate.parse("2025-08-02"),mL5)
-        c2.tasksByDate.put(LocalDate.parse("2025-08-02"),mL4)
-        c3.tasksByDate.put(LocalDate.parse("2025-08-02"),mL3)
-        c4.tasksByDate.put(LocalDate.parse("2025-08-02"),mL2)
-        c5.tasksByDate.put(LocalDate.parse("2025-08-02"),mL1)
-        mL1 = mutableListOf()
-        mL2 = mutableListOf()
-        mL3 = mutableListOf()
-        mL4 = mutableListOf()
-        mL5 = mutableListOf()
-        for(index in 0..Random.nextInt(5)){
-            mL1.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL2.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL3.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL4.add(allTaskList[Random.nextInt(15)])
-        }
-        for(index in 0..Random.nextInt(5)){
-            mL5.add(allTaskList[Random.nextInt(15)])
-        }
-        c1.tasksByDate.put(LocalDate.parse("2025-08-03"),mL3)
-        c2.tasksByDate.put(LocalDate.parse("2025-08-03"),mL1)
-        c3.tasksByDate.put(LocalDate.parse("2025-08-03"),mL5)
-        c4.tasksByDate.put(LocalDate.parse("2025-08-03"),mL2)
-        c5.tasksByDate.put(LocalDate.parse("2025-08-03"),mL4)
-
-        globalCategories = listOf(c1,c2,c3,c4,c5)
-        categoryAdapter.setTestObjects(globalCategories)
-    }
-
 }

@@ -1,7 +1,7 @@
 from datetime import datetime
 from app.core.database import db
 from app.schemas.todo import CategoryCreate, CategoryUpdate, TodoCreate, TodoUpdate
-from app.utils.common import generate_uuid_with_timestamp
+from app.utils.common import generate_uuid_with_timestamp, created_at_from_id
 
 def get_user_categories(user: str):
     """
@@ -24,6 +24,8 @@ def get_user_categories(user: str):
                 "name": data.get("name"),
                 "color": data.get("color")
             })
+        # 문서 ID가 무작위 UUID로 시작하므로 만든 순서대로 다시 정렬
+        categories.sort(key=lambda c: created_at_from_id(c["id"]))
         return categories
     except Exception as e:
         print(e)
@@ -85,6 +87,8 @@ def get_user_todos_by_date(user: str, date: str):
                 "repeat": repeat,
                 "checked": data.get("checked")
             })
+        # 같은 날짜 안에서는 만든 순서대로 정렬
+        todos.sort(key=lambda t: (t["duedate"], created_at_from_id(t["id"])))
         return todos
     except Exception as e:
         print(e)
@@ -196,7 +200,8 @@ def update_category(user: str, category_id: str, category: CategoryUpdate):
 def update_todo(user: str, todo_id: str, todo: TodoUpdate):
     """
     사용자(user)의 특정 할 일(todo_id)을 업데이트합니다.
-    - 문서가 존재하면 주요 필드들을 갱신하고 True 반환
+    - 문서가 존재하면 요청에 담긴 필드만 갱신하고 True 반환
+      (checked, repeat를 생략하면 기존 값을 유지합니다)
     - 문서가 없으면 False 반환
     - 예외 발생 시 False 반환
     """
@@ -205,13 +210,7 @@ def update_todo(user: str, todo_id: str, todo: TodoUpdate):
         todo_ref = user_ref.collection("todos").document(todo_id)
         doc = todo_ref.get()
         if doc.exists:
-            todo_ref.update({
-                "name": todo.name,
-                "category_id": todo.category_id,
-                "duedate": todo.duedate,
-                "repeat": todo.repeat,
-                "checked": todo.checked
-            })
+            todo_ref.update(todo.model_dump(exclude_unset=True, exclude_none=True))
             return True
         else:
             return False

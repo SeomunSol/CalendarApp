@@ -19,7 +19,8 @@ class CategoryAdapter(
     private var selectedDate: LocalDate,
     private val onAddTaskClick: (CategoryDto) -> Unit,
     private val onTaskChecked: (TaskDto) -> Unit,
-    private val onTaskDeleted: (TaskDto) -> Unit
+    private val onTaskDeleted: (TaskDto) -> Unit,
+    private val onTaskEdit: (TaskDto) -> Unit
 ) : RecyclerView.Adapter<CategoryAdapter.CategoryViewHolder>() {
 
     inner class CategoryViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -46,12 +47,12 @@ class CategoryAdapter(
         val taskAdapter = TaskAdapter(
             taskDtos = tasks,
             onTaskChecked = { task ->
-                task.isDone = !task.isDone
                 onTaskChecked(task)
             },
             onTaskDeleted = { task ->
                 onTaskDeleted(task)
-            }
+            },
+            onTaskEdit = onTaskEdit
         )
 
         holder.taskRecyclerView.layoutManager =

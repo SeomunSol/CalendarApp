@@ -1,8 +1,9 @@
-from fastapi import APIRouter, HTTPException, Body
+from fastapi import APIRouter, HTTPException, Body, Depends
+from app.core import auth
 from app.jobs import reminder
 from firebase_admin import messaging
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(auth.verify_push_key)])
 
 # push
 @router.post("/api/push/test")

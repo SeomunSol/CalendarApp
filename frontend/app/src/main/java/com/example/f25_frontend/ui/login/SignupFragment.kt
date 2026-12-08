@@ -10,7 +10,6 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.f25_frontend.R
 import com.example.f25_frontend.databinding.FragmentSignupBinding
-import com.example.f25_frontend.model.UserDto
 import com.example.f25_frontend.utils.ApiClient
 import com.example.f25_frontend.utils.RetrofitUtil
 import com.google.gson.JsonElement
@@ -61,7 +60,7 @@ class SignupFragment : Fragment() {
                 Toast.makeText(requireContext(), "아이디 중복검사가 필요합니다.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            createUser(id, pw)
+            goProfile(id, pw)
         }
 
         binding.btnCheckId.setOnClickListener{
@@ -87,35 +86,12 @@ class SignupFragment : Fragment() {
                 })
         }
     }
-    private fun createUser(userId: String, password: String) {
-        val newUser = UserDto(id = userId, password = password, "","","","","", emptyList(),
-            emptyList(), "")
-        val service: RetrofitUtil = ApiClient.getNoAuthApiClient().create(RetrofitUtil::class.java)
-        service.join(newUser)
-            .enqueue(object : Callback<UserDto> {
-                override fun onResponse(call: Call<UserDto>, response: Response<UserDto>) {
-                    if(response.isSuccessful){
-                        val result = response.body()
-//                        @TODO 현재 백엔드에서 저장 후 성공 여부만 반환. 프로필 작성 시 데이터 무결성을 위하여 수정 요청.
-                        val bundle = Bundle()
-                        bundle.putSerializable("user", newUser)
-                        /*
-                        var user = response : <UserDto> -- Deserialization
-                        bundle.putSerializable("user", user)
-                        */
-                        findNavController().navigate(R.id.action_signup_to_profile, bundle)
-                        Log.d("resultSuccess",result.toString())
-                    }else{
-                        Toast.makeText(requireContext(), "회원가입에 실패하였습니다", Toast.LENGTH_SHORT).show()
-                        findNavController().popBackStack()
-                        Log.w("resultFail", response.toString())
-                    }
-                }
-                override fun onFailure(call: Call<UserDto>, t: Throwable) {
-                    Toast.makeText(requireContext(), "서버와의 통신에 실패하였습니다. 네트워크 통신 상태를 확인해주세요.", Toast.LENGTH_SHORT).show()
-                    Log.w("requestFail", t.toString())
-                }
-            })
+//    이름까지 입력받은 뒤 한 번에 가입 요청을 보내기 위해 아이디·비밀번호를 프로필 화면으로 넘긴다.
+    private fun goProfile(userId: String, password: String) {
+        val bundle = Bundle()
+        bundle.putString("id", userId)
+        bundle.putString("password", password)
+        findNavController().navigate(R.id.action_signup_to_profile, bundle)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

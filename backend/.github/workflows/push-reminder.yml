@@ -16,4 +16,4 @@ jobs:
 
       - name: Call push reminder API
         run: |
-          curl -X POST "${{ secrets.PROD_SERVER_URL }}/api/push/reminder"
+          curl -X POST -H "X-Push-Key: ${{ secrets.PUSH_API_KEY }}" "${{ secrets.PROD_SERVER_URL }}/api/push/reminder"

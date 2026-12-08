@@ -11,23 +11,13 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.f25_frontend.MyApplication
 import com.example.f25_frontend.R
 import com.example.f25_frontend.model.CategoryDto
 import com.example.f25_frontend.adapter.CategorySettingAdapter
-import com.example.f25_frontend.utils.ApiClient
-import com.example.f25_frontend.utils.RetrofitUtil
 import com.example.f25_frontend.viewmodel.CategoryViewModel
-import com.google.gson.JsonElement
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
-import java.time.LocalDate
-import java.time.LocalDate.*
 
 /*
     @Author 김소연, 조수연
-    @TODO 카테고리 CRUD 서버 연동 개발 예정
 */
 class CategorySettingFragment : Fragment() {
 
@@ -36,7 +26,6 @@ class CategorySettingFragment : Fragment() {
     private lateinit var adapter: CategorySettingAdapter
 
     private val viewModel: CategoryViewModel by activityViewModels()
-    private var selectedDate: LocalDate = now()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -58,19 +47,23 @@ class CategorySettingFragment : Fragment() {
         adapter = CategorySettingAdapter(
             mutableListOf(),
             onEditClick = { showEditCategoryDialog(it) },
-            onDeleteClick = { viewModel.deleteCategory(selectedDate, it) }
+            onDeleteClick = { viewModel.deleteCategory(it) }
         )
 
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.adapter = adapter
 
-        viewModel.selectedDate.observe(viewLifecycleOwner) {
-            selectedDate = it
-        }
-
         viewModel.categoriesForSelectedDate.observe(viewLifecycleOwner) {
             adapter.updateCategories(it)
         }
+
+        viewModel.errorMessage.observe(viewLifecycleOwner) { message ->
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                viewModel.errorShown()
+            }
+        }
+        viewModel.refresh()
 
         btnAddCategory.setOnClickListener {
             showAddCategoryDialog()
@@ -124,23 +117,7 @@ class CategorySettingFragment : Fragment() {
         btnSave.setOnClickListener {
             val name = etCategoryName.text.toString().trim()
             if (name.isNotEmpty()) {
-                val categoryDto = CategoryDto(name = name, color = selectedColor[0], id= System.currentTimeMillis().toString(), userId = "devId")
-                viewModel.addCategory(selectedDate, categoryDto)
-                val service: RetrofitUtil = ApiClient.getNoAuthApiClient().create(RetrofitUtil::class.java)
-                service.addCategory(categoryDto)
-                    .enqueue(object : Callback<JsonElement> {
-                        override fun onResponse(
-                            call: Call<JsonElement>,
-                            response: Response<JsonElement>
-                        ) {
-                            Log.d("result category add::",response.body().toString())
-                        }
-
-                        override fun onFailure(call: Call<JsonElement>, t: Throwable) {
-
-                        }
-
-                    })
+                viewModel.addCategory(name, selectedColor[0])
                 dialog.dismiss()
             } else {
                 Toast.makeText(requireContext(), "카테고리 이름을 입력해주세요", Toast.LENGTH_SHORT).show()
@@ -165,9 +142,7 @@ class CategorySettingFragment : Fragment() {
         btnSave.setOnClickListener {
             val newName = etCategoryName.text.toString().trim()
             if (newName.isNotEmpty()) {
-                val updated = categoryDto.copy(name = newName, color = selectedColor[0])
-                viewModel.updateCategory(selectedDate, categoryDto, updated)
-
+                viewModel.updateCategory(categoryDto, newName, selectedColor[0])
                 dialog.dismiss()
             } else {
                 Toast.makeText(requireContext(), "카테고리 이름을 입력해주세요", Toast.LENGTH_SHORT).show()
